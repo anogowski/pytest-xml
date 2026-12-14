@@ -1,6 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""Collect pytest events and render the XML report."""
 
 # Python Includes
 import datetime
@@ -23,7 +24,7 @@ import pytest
 from pytest import CollectReport, Item, Session, TestReport
 from pytest_metadata.plugin import metadata_key
 
-from _pytest.config import Config, Notset
+from _pytest.config import Config
 from _pytest.config.argparsing import Parser
 from _pytest.terminal import TerminalReporter
 
@@ -35,6 +36,7 @@ from pytest_xml.report_data import Report_Data
 
 
 class XML_Report:
+	"""Write session metadata and test results to an XML report."""
 	ENVIRONMENT_METADATA: Final[list[str]] = ['environment', 'JAVA_HOME', 'Packages', 'Platform', 'Plugins', 'Python']
 	ENVIRONMENT_STR: Final[str] = 'environment'
 
@@ -52,18 +54,22 @@ class XML_Report:
 		self._template: Template = template
 
 	def _to_xml(self, data: dict, root_node: str | None = None) -> str:
-		"""Converts the data dictionary into xml and returns it.
+		"""Convert a dictionary to XML.
 
-		Args:
-			data (dict): dictionary to convert to xml
-
-		Returns:
-			str: xml of data dictionary
+		Steps
+		-----
+		1. Convert nonempty data with the selected root node.
+		2. Return an empty string for an empty dictionary.
 		"""
 		return XMLConverter(my_dict=data, root_node=root_node).formatted_xml if len(data.keys()) > 0 else ""
 
 	def _generate_report(self):
-		"""Formats the report 
+		"""Render and write the current report.
+
+		Steps
+		-----
+		1. Collect metadata, counts, and test hierarchies.
+		2. Render the template and write the report.
 		"""
 		generated: datetime.datetime = datetime.datetime.now()
 		num_collected_items, current_test_count, duration = self._run_count()
@@ -89,17 +95,6 @@ class XML_Report:
 		    hierarchy=self._to_xml(data=self._report.test_hierarchy, root_node="report-test-status"),
 		)
 
-		output_file: str = Path(f"{__file__}/../../../output/reports/collect.xml").as_posix()
-
-		with open(output_file, "w+") as f:
-			xml_doc: list[str] = [
-			    r'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + '\n',
-			    r'<collect-report>',
-			    self._to_xml(data=self._report.collection_hierarchy),
-			    r'</collect-report>',
-			]
-			f.writelines(xml_doc)
-
 		self._write_report(rendered_report)
 
 	def _generate_environment(self) -> dict[Any, Any]:
@@ -114,7 +109,7 @@ class XML_Report:
 		return metadata
 
 	def _is_redactable_environment_variable(self, environment_variable) -> bool:
-		redactable_regexes: list[str] | str = self._config.getini(name="environment_table_redact_list")  #type: ignore
+		redactable_regexes: list[str] | str = self._config.getini(name="environment_table_redact_list")
 		for redactable_regex in redactable_regexes:
 			if re.match(redactable_regex, environment_variable):
 				return True
@@ -122,21 +117,22 @@ class XML_Report:
 		return False
 
 	def _write_report(self, rendered_report: str) -> None:
-		"""Writes the report
+		"""Write the rendered XML to the configured path.
 
-		Args:
-			rendered_report (str): xml to be written
+		Steps
+		-----
+		1. Replace the report contents with the rendered XML.
 		"""
 		with self._report_path.open("w", encoding="utf-8") as f:
 			f.write(rendered_report)
 
 	def _run_count(self) -> tuple[int, int, str]:
-		"""- total number of tests to run
-		- current number of tests ran
-		- current duration of tests ran
+		"""Return collected and executed test counts and elapsed time.
 
-		Returns:
-			tuple[int, int, str]: collected_items, current_test_count, duration
+		Steps
+		-----
+		1. Count completed outcomes.
+		2. Format the elapsed duration.
 		"""
 		relevant_outcomes: list[str] = ["passed", "failed", "xpassed", "xfailed"]
 		current_test_count: int = 0
@@ -173,10 +169,11 @@ class XML_Report:
 
 	@pytest.hookimpl(trylast=True)
 	def pytest_terminal_summary(self, terminalreporter: TerminalReporter) -> None:
-		"""Print the location of the report at the end of testing
+		"""Print the report location in pytest's terminal summary.
 
-		Args:
-			terminalreporter (TerminalReporter): Object used to write terminal output
+		Steps
+		-----
+		1. Write a separator containing the report URI.
 		"""
 		terminalreporter.write_sep(
 		    sep="-",

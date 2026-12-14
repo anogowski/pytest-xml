@@ -1,6 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""Maintain collected tests and outcome counts for XML reports."""
 
 # Python Includes
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ from pytest_item_dict.plugin import ItemDictPlugin, ITEM_DICT_PLUGIN_NAME
 
 @dataclass
 class Report_Data:
+	"""Hold session information consumed by the XML report."""
 
 	def __init__(self, config: Config) -> None:
 		self._config: Config = config
@@ -25,7 +27,7 @@ class Report_Data:
 		self._num_collected_items: int = 0
 		self._collected_items: list[Item] = []
 		self._running_state: str = "not_started"
-		self.items_dict_plugin: ItemDictPlugin = self.config.pluginmanager.get_plugin(name=ITEM_DICT_PLUGIN_NAME)
+		self.items_dict_plugin: ItemDictPlugin | None = self.config.pluginmanager.get_plugin(name=ITEM_DICT_PLUGIN_NAME)
 
 		self._additional_summary: dict[str, list[Any]] = {
 		    "prefix": [],
@@ -40,7 +42,7 @@ class Report_Data:
 		    "tests": defaultdict(list),
 		}
 
-		self._outcomes: dict[str, dict[str, str | int]] = {
+		self._outcomes: dict[str, dict[str, Any]] = {
 		    "failed": {
 		        "label": "Failed",
 		        "value": 0

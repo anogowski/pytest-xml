@@ -1,60 +1,69 @@
-#############################################
-#	Dual License: BSD-3-Clause AND MPL-2.0	#
-#	Copyright (c) 2024, Adam Nogowski		#
-#############################################
-def test_bar_fixture(pytester):
-	"""Make sure that pytest accepts our fixture."""
+"""Verify XML reporting through pytest's command-line interface."""
 
-	# create a temporary pytest test module
-	pytester.makepyfile("""
-		def test_sth(bar):
-			assert bar == "europython2015"
-	""")
+from xml.etree import ElementTree
 
-	# run pytest with the following cmd args
-	result = pytester.runpytest('--foo=europython2015', '-v')
-
-	# fnmatch_lines does an assertion internally
-	result.stdout.fnmatch_lines([
-	    '*::test_sth PASSED*',
-	])
-
-	# make sure that we get a '0' exit code for the testsuite
-	assert result.ret == 0
+import pytest
 
 
-def test_help_message(pytester):
-	result = pytester.runpytest('--help',)
-	# fnmatch_lines does an assertion internally
-	result.stdout.fnmatch_lines([
-	    'xml:',
-	    '*--foo=DEST_FOO*Set the value for the fixture "bar".',
-	])
+@pytest.mark.parametrize("incremental", [False, True])
+def test_report_contains_results(
+	pytester: pytest.Pytester, incremental: bool
+) -> None:
+	"""Generate a parseable report for a passing test.
+
+	Steps
+	-----
+	1. Run pytest with XML output enabled.
+	2. Parse the report and check its title and result counts.
+	"""
+	pytester.makepyfile("def test_example(): pass")
+	if incremental:
+		pytester.makeini("[pytest]\ngenerate_report_on_test = true")
+
+	result = pytester.runpytest_subprocess("--xml=reports/result&details.xml")
+
+	assert result.ret == pytest.ExitCode.OK
+	root = ElementTree.parse(
+		pytester.path / "reports" / "result&details.xml"
+	).getroot()
+	assert root.findtext("report-title") == "result&details.xml"
+	results = root.find("report-results")
+	assert results is not None
+	assert results.attrib["running-state"] == "finished"
+	assert results.attrib["passed"] == "1"
+	assert results.attrib["tests-to-run"] == "1"
 
 
-def test_hello_ini_setting(pytester):
-	pytester.makeini("""
-		[pytest]
-		HELLO = world
-	""")
+def test_no_report_without_xml_option(pytester: pytest.Pytester) -> None:
+	"""Leave report generation disabled unless requested.
 
-	pytester.makepyfile("""
-		import pytest
+	Steps
+	-----
+	1. Run a passing test without the XML option.
+	2. Verify that no XML report was written.
+	"""
+	pytester.makepyfile("def test_example(): pass")
 
-		@pytest.fixture
-		def hello(request):
-			return request.config.getini('HELLO')
+	result = pytester.runpytest_subprocess()
 
-		def test_hello_world(hello):
-			assert hello == 'world'
-	""")
+	assert result.ret == pytest.ExitCode.OK
+	assert list(pytester.path.rglob("*.xml")) == []
 
-	result = pytester.runpytest('-v')
 
-	# fnmatch_lines does an assertion internally
-	result.stdout.fnmatch_lines([
-	    '*::test_hello_world PASSED*',
-	])
+def test_report_records_failure(pytester: pytest.Pytester) -> None:
+	"""Report a failed test without masking pytest's exit status.
 
-	# make sure that we get a '0' exit code for the testsuite
-	assert result.ret == 0
+	Steps
+	-----
+	1. Run a failing test with XML reporting enabled.
+	2. Check the exit status and reported failure count.
+	"""
+	pytester.makepyfile("def test_example(): assert False")
+
+	result = pytester.runpytest_subprocess("--xml=report.xml")
+
+	assert result.ret == pytest.ExitCode.TESTS_FAILED
+	root = ElementTree.parse(pytester.path / "report.xml").getroot()
+	results = root.find("report-results")
+	assert results is not None
+	assert results.attrib["failed"] == "1"

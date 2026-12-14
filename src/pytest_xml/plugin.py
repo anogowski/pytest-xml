@@ -1,6 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""Register pytest options and the XML report plugin."""
 
 # Python Includes
 import logging
@@ -15,7 +16,7 @@ import pytest
 from pytest import Item, CallInfo
 from pytest_metadata.plugin import metadata_key
 
-from _pytest.config import Config, Notset
+from _pytest.config import Config
 from _pytest.config.argparsing import Parser
 from _pytest.reports import TestReport
 
@@ -26,12 +27,24 @@ from pytest_xml.util import _read_template
 
 
 def pytest_addhooks(pluginmanager: PluginManager):
+	"""Register XML report extension hooks.
+
+	Steps
+	-----
+	1. Add the XML hook specifications to pytest's plugin manager.
+	"""
 	from pytest_xml import hooks
 
 	pluginmanager.add_hookspecs(module_or_class=hooks)
 
 
 def pytest_addoption(parser: Parser):
+	"""Register XML reporting options.
+
+	Steps
+	-----
+	1. Add the report path and configuration settings to pytest.
+	"""
 	group: pytest.OptionGroup = parser.getgroup(name='xml')
 	group.addoption('--xml', action='store', dest='xml_path', metavar=str, default=None, help='create xml report file at given path.')
 
@@ -60,8 +73,15 @@ def pytest_addoption(parser: Parser):
 
 
 def pytest_configure(config: Config) -> None:
+	"""Register a report writer when an XML output path is supplied.
+
+	Steps
+	-----
+	1. Check the report path and avoid registering a writer on xdist workers.
+	2. Create and register the report writer.
+	"""
 	resources_path: Path = Path(__file__).parent
-	xml_path: str | Notset = config.getoption(name="xml_path")
+	xml_path: str | None = config.getoption(name="xml_path")
 
 	# prevent opening xml_path on worker nodes (xdist)
 	if isinstance(xml_path, str) and not hasattr(config, "workerinput"):
@@ -73,6 +93,12 @@ def pytest_configure(config: Config) -> None:
 
 
 def pytest_unconfigure(config: Config):
+	"""Unregister the XML report writer.
+
+	Steps
+	-----
+	1. Look up and unregister the writer if it is registered.
+	"""
 	xml: object | None = config.pluginmanager.getplugin(name="xml")
 	if xml is not None:
 		config.pluginmanager.unregister(plugin=xml)
@@ -80,6 +106,12 @@ def pytest_unconfigure(config: Config):
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item: Item, call: CallInfo):
+	"""Allow pytest to create its test report.
+
+	Steps
+	-----
+	1. Yield to pytest's report implementations.
+	"""
 	outcome: Any = yield
 	report: TestReport = outcome.get_result()
 	if report.when == "call":
