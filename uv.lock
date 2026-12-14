@@ -444,10 +444,10 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "data-to-xml", specifier = ">=1.0.14" },
-    { name = "jinja2", specifier = ">=3.0.0" },
+    { name = "jinja2", specifier = ">=3.1.6" },
     { name = "pytest", specifier = ">=9.0.2,<10" },
     { name = "pytest-item-dict", specifier = ">=1.3.7" },
-    { name = "pytest-metadata", specifier = ">=2.0.0" },
+    { name = "pytest-metadata", specifier = ">=3.1.1" },
 ]
 
 [package.metadata.requires-dev]
