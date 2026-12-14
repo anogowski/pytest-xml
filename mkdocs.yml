@@ -11,5 +11,5 @@ theme: readthedocs
 
 repo_url: https://github.com/anogowski/pytest-xml
 
-pages:
-- Home: index.md
+nav:
+  - Home: index.md

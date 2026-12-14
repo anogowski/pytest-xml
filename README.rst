@@ -2,79 +2,50 @@
 pytest-xml
 ==========
 
-.. image:: https://img.shields.io/pypi/v/pytest-xml.svg
-    :target: https://pypi.org/project/pytest-xml
-    :alt: PyPI version
-
-.. image:: https://img.shields.io/pypi/pyversions/pytest-xml.svg
-    :target: https://pypi.org/project/pytest-xml
-    :alt: Python versions
-
-.. image:: https://github.com/anogowski/pytest-xml/actions/workflows/publish-to-test-pypi.yml/badge.svg
-    :target: https://github.com/anogowski/pytest-xml/actions/workflows/publish-to-test-pypi.yml
-    :alt: See Build Status on GitHub Actions
-
-Create simple but detailed XML results for parsing
-
-----
-
-This `pytest`_ plugin was generated with `Cookiecutter`_ along with `@hackebrot`_'s `cookiecutter-pytest-plugin`_ template.
-
-
-Features
---------
-
-* TODO
-
+A pytest plugin that writes an XML report containing session metadata,
+collected tests, and a hierarchy of test outcomes.
 
 Requirements
 ------------
 
-* See `requirements.txt`
+Python 3.11 or newer and pytest 9.0.2 or newer, but below pytest 10.
 
+Installation and usage
+----------------------
 
-Installation
-------------
+Install the plugin from PyPI::
 
-You can install "pytest-xml" via `pip`_ from `PyPI`_::
+    python -m pip install pytest-xml
 
-    $ pip install pytest-xml
+Run pytest with a report path::
 
+    pytest --xml=reports/results.xml
 
-Usage
------
+The report is written at the end of the session. To regenerate it after each
+test, enable ``generate_report_on_test`` in pytest configuration::
 
-* TODO
+    [pytest]
+    generate_report_on_test = true
 
-Contributing
-------------
-Contributions are very welcome. Tests can be run with `tox`_, please ensure
-the coverage at least stays the same before you submit a pull request.
+The output includes a ``report-results`` element with summary counts and
+the current running state.
+
+Development
+-----------
+
+Install dependencies and run the test suite with uv::
+
+    uv sync --group dev
+    uv run pytest
+
+Run the supported Python and pytest matrix with tox-uv::
+
+    uv run tox run
+
+Build the documentation with ``uv run mkdocs build --strict``.
 
 License
 -------
-Dual License:
 
-Distributed under the terms of both the `BSD-3`_ AND `Mozilla Public License 2.0`_ licenses.
-
-"pytest-xml" is free and open source software
-
-
-Issues
-------
-
-If you encounter any problems, please `file an issue`_ along with a detailed description.
-
-.. _`Cookiecutter`: https://github.com/audreyr/cookiecutter
-.. _`@hackebrot`: https://github.com/hackebrot
-.. _`MIT`: https://opensource.org/licenses/MIT
-.. _`BSD-3`: https://opensource.org/licenses/BSD-3-Clause
-.. _`GNU GPL v3.0`: https://www.gnu.org/licenses/gpl-3.0.txt
-.. _`Mozilla Public License 2.0`: https://opensource.org/license/mpl-2-0
-.. _`Apache Software License 2.0`: https://www.apache.org/licenses/LICENSE-2.0
-.. _`cookiecutter-pytest-plugin`: https://github.com/pytest-dev/cookiecutter-pytest-plugin
-.. _`file an issue`: https://github.com/anogowski/pytest-xml/issues
-.. _`pytest`: https://github.com/pytest-dev/pytest
-.. _`tox`: https://tox.readthedocs.io/en/latest/
-.. _`pip`: https://pypi.org/project/pip/
-.. _`PyPI`: https://pypi.org/project
+Distributed under the terms of both the BSD 3-Clause License and the
+Mozilla Public License 2.0. See the ``LICENSE`` file.
