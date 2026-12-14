@@ -3,21 +3,18 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """Load the XML report template."""
 
+from importlib.resources import files
+
 from jinja2 import Environment, Template
-from jinja2 import FileSystemLoader
-from jinja2 import select_autoescape
 
 
-def _read_template(search_paths, template_name="xml_template.xml.jinja") -> Template:
-	"""Load the XML template from the supplied search paths.
+def _read_template() -> Template:
+	"""Load the packaged XML report template.
 
 	Steps
 	-----
-	1. Configure the template loader.
-	2. Return the named template.
+	1. Read the packaged template as UTF-8.
+	2. Compile and return the template.
 	"""
-	env = Environment(
-	    loader=FileSystemLoader(searchpath=search_paths),
-	    autoescape=select_autoescape(enabled_extensions=("jinja2",),),
-	)
-	return env.get_template(name=template_name)
+	template = files("pytest_xml").joinpath("xml_template.xml.jinja")
+	return Environment(autoescape=False).from_string(template.read_text(encoding="utf-8"))

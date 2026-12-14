@@ -7,7 +7,6 @@
 import logging
 from typing import Any, Final
 from enum import StrEnum
-from pathlib import Path
 
 # Pytest Includes
 from jinja2 import Template
@@ -80,24 +79,23 @@ def pytest_configure(config: Config) -> None:
 	1. Check the report path and avoid registering a writer on xdist workers.
 	2. Create and register the report writer.
 	"""
-	resources_path: Path = Path(__file__).parent
 	xml_path: str | None = config.getoption(name="xml_path")
 
 	# prevent opening xml_path on worker nodes (xdist)
 	if isinstance(xml_path, str) and not hasattr(config, "workerinput"):
 		report_data: Report_Data = Report_Data(config=config)
-		template: Template = _read_template(search_paths=[resources_path])
+		template: Template = _read_template()
 		xml: XML_Report = XML_Report(report_path=xml_path, config=config, report_data=report_data, template=template)
 
 		config.pluginmanager.register(plugin=xml)
 
 
 def pytest_unconfigure(config: Config):
-	"""Unregister the XML report writer.
+	"""Unregister the plugin named ``xml`` if present.
 
 	Steps
 	-----
-	1. Look up and unregister the writer if it is registered.
+	1. Look up and unregister the plugin.
 	"""
 	xml: object | None = config.pluginmanager.getplugin(name="xml")
 	if xml is not None:

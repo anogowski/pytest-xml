@@ -6,9 +6,7 @@ import pytest
 
 
 @pytest.mark.parametrize("incremental", [False, True])
-def test_report_contains_results(
-	pytester: pytest.Pytester, incremental: bool
-) -> None:
+def test_report_contains_results(pytester: pytest.Pytester, incremental: bool) -> None:
 	"""Generate a parseable report for a passing test.
 
 	Steps
@@ -23,9 +21,7 @@ def test_report_contains_results(
 	result = pytester.runpytest_subprocess("--xml=reports/result&details.xml")
 
 	assert result.ret == pytest.ExitCode.OK
-	root = ElementTree.parse(
-		pytester.path / "reports" / "result&details.xml"
-	).getroot()
+	root = ElementTree.parse(pytester.path / "reports" / "result&details.xml").getroot()
 	assert root.findtext("report-title") == "result&details.xml"
 	results = root.find("report-results")
 	assert results is not None

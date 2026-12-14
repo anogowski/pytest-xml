@@ -21,6 +21,7 @@ class Report_Data:
 	"""Hold session information consumed by the XML report."""
 
 	def __init__(self, config: Config) -> None:
+		"""Initialize report state for a pytest configuration."""
 		self._config: Config = config
 
 		self._total_duration: float = 0
@@ -79,6 +80,7 @@ class Report_Data:
 
 	@property
 	def get_kwargs(self) -> dict[str, int]:
+		"""Outcome counts keyed by XML template variable."""
 		replace_dict: dict[str, str] = {
 		    "Failed": "total_fail",
 		    "Passed": "total_pass",
@@ -98,38 +100,47 @@ class Report_Data:
 
 	@property
 	def config(self) -> Config:
+		"""Pytest configuration for this report."""
 		return self._config
 
 	@property
 	def total_duration(self) -> float:
+		"""Elapsed session time in seconds."""
 		return self._total_duration
 
 	@total_duration.setter
 	def total_duration(self, duration) -> None:
+		"""Set elapsed session time in seconds."""
 		self._total_duration = duration
 
 	@property
 	def num_collected_items(self) -> int:
+		"""Number of collected tests."""
 		return self._num_collected_items
 
 	@num_collected_items.setter
 	def num_collected_items(self, count: int) -> None:
+		"""Set the number of collected tests."""
 		self._num_collected_items = count
 
 	@property
 	def collected_items(self) -> list[Item]:
+		"""Collected pytest items."""
 		return self._collected_items
 
 	@collected_items.setter
 	def collected_items(self, items: list[Item]) -> None:
+		"""Set the collected pytest items."""
 		self._collected_items = items
 
 	@property
 	def collected_nodeids(self) -> list[str]:
+		"""Node identifiers for collected tests."""
 		return [item.nodeid for item in self._collected_items]
 
 	@property
 	def collection_hierarchy(self) -> dict[str, Any]:
+		"""Collected test hierarchy if the plugin is available."""
 		self.items_dict_plugin = self.config.pluginmanager.get_plugin(name=ITEM_DICT_PLUGIN_NAME)
 		if self.items_dict_plugin is not None:
 			return self.items_dict_plugin.collect_dict.hierarchy
@@ -137,6 +148,7 @@ class Report_Data:
 
 	@property
 	def test_hierarchy(self) -> dict[str, Any]:
+		"""Outcome hierarchy if the plugin is available."""
 		self.items_dict_plugin = self.config.pluginmanager.get_plugin(name=ITEM_DICT_PLUGIN_NAME)
 		if self.items_dict_plugin is not None:
 			return self.items_dict_plugin.test_dict.hierarchy
@@ -144,52 +156,65 @@ class Report_Data:
 
 	@property
 	def running_state(self) -> str:
+		"""Current session state."""
 		return self._running_state
 
 	@running_state.setter
 	def running_state(self, state) -> None:
+		"""Set the current session state."""
 		self._running_state = state
 
 	@property
 	def additional_summary(self) -> dict[str, list[Any]]:
+		"""Hook-provided summary sections."""
 		return self._additional_summary
 
 	@additional_summary.setter
 	def additional_summary(self, value) -> None:
+		"""Set hook-provided summary sections."""
 		self._additional_summary = value
 
 	@property
 	def sections(self) -> list[str]:
+		"""Report section names."""
 		return self._sections
 
 	@sections.setter
 	def sections(self, sections) -> None:
+		"""Set the report section names."""
 		self._sections = sections
 
 	@property
 	def data(self) -> dict[str, Any]:
+		"""Underlying report data."""
 		return self._data
 
 	@property
 	def title(self):
+		"""Report title."""
 		return self._data["title"]
 
 	@title.setter
 	def title(self, title):
+		"""Set the report title."""
 		self._data["title"] = title
 
 	@property
 	def outcomes(self) -> dict[str, dict[str, Any]]:
+		"""Outcome labels and counts."""
 		return self._outcomes
 
 	@outcomes.setter
 	def outcomes(self, outcome) -> None:
+		"""Increment the count for an outcome."""
 		self._outcomes[outcome.lower()]["value"] += 1
 
 	def set_data(self, key, value) -> None:
+		"""Set an entry in the report data."""
 		self._data[key] = value
 
 	def add_test(self, report, outcome):
+		"""Record the outcome of a call or collection report."""
 		# passed "setup" and "teardown" are not added to the xml
 		if report.when == "collect":
 			self._data["tests"][report.nodeid.replace("::", "-")].append(outcome)

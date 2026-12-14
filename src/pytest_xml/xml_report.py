@@ -37,10 +37,12 @@ from pytest_xml.report_data import Report_Data
 
 class XML_Report:
 	"""Write session metadata and test results to an XML report."""
+
 	ENVIRONMENT_METADATA: Final[list[str]] = ['environment', 'JAVA_HOME', 'Packages', 'Platform', 'Plugins', 'Python']
 	ENVIRONMENT_STR: Final[str] = 'environment'
 
 	def __init__(self, report_path: str, config: Config, report_data: Report_Data, template: Template) -> None:
+		"""Initialize the report writer and its output directory."""
 		self._report_path: Path = (Path.cwd() / Path(os.path.expandvars(path=report_path)).expanduser())
 		self._report_path.parent.mkdir(parents=True, exist_ok=True)
 		self._config: Config = config
@@ -98,6 +100,7 @@ class XML_Report:
 		self._write_report(rendered_report)
 
 	def _generate_environment(self) -> dict[Any, Any]:
+		"""Return session metadata after redacting configured values."""
 		metadata: dict[Any, Any] = self._config.stash[metadata_key]
 
 		for key in metadata.keys():
@@ -109,6 +112,7 @@ class XML_Report:
 		return metadata
 
 	def _is_redactable_environment_variable(self, environment_variable) -> bool:
+		"""Check whether an environment variable matches a redaction pattern."""
 		redactable_regexes: list[str] | str = self._config.getini(name="environment_table_redact_list")
 		for redactable_regex in redactable_regexes:
 			if re.match(redactable_regex, environment_variable):
@@ -146,6 +150,7 @@ class XML_Report:
 
 	@pytest.hookimpl(trylast=True)
 	def pytest_sessionstart(self, session):
+		"""Prepare metadata and optionally write the initial report."""
 		self._report.set_data("environment", self._generate_environment())
 
 		session.config.hook.pytest_xml_report_title(report=self._report)
@@ -156,6 +161,7 @@ class XML_Report:
 
 	@pytest.hookimpl(trylast=True)
 	def pytest_sessionfinish(self, session):
+		"""Record the final session state and write the report."""
 		session.config.hook.pytest_xml_results_summary(
 		    prefix=self._report.additional_summary["prefix"],
 		    summary=self._report.additional_summary["summary"],
@@ -182,16 +188,19 @@ class XML_Report:
 
 	@pytest.hookimpl(trylast=True)
 	def pytest_collectreport(self, report: CollectReport) -> None:
+		"""Process failed collection reports."""
 		if report.failed:
 			self._process_report(report=report, duration=0, processed_extras=[])
 
 	@pytest.hookimpl(trylast=True)
 	def pytest_collection_finish(self, session: Session):
+		"""Record the tests collected for the session."""
 		self._report.collected_items = session.items
 		self._report.num_collected_items = len(session.items)
 
 	@pytest.hookimpl(trylast=True)
 	def pytest_runtest_logreport(self, report: TestReport):
+		"""Aggregate test-phase reports and update the XML when configured."""
 		# "reruns" makes this code a mess.
 		# We store each combination of when and outcome
 		# exactly once, unless that outcome is a "rerun"
@@ -236,6 +245,7 @@ class XML_Report:
 			self._generate_report()
 
 	def _process_report(self, report, duration, processed_extras):
+		"""Add a test report's outcome to the report data."""
 		outcome = _process_outcome(report)
 		try:
 			# hook returns as list for some reason
@@ -247,6 +257,7 @@ class XML_Report:
 
 
 def _format_duration(duration):
+	"""Format a duration in milliseconds or hours, minutes, and seconds."""
 	if duration < 1:
 		return "{} ms".format(round(duration * 1000))
 
@@ -260,10 +271,12 @@ def _format_duration(duration):
 
 
 def _is_error(report: TestReport) -> bool:
+	"""Identify failures outside the test call phase."""
 	return (report.when in ["setup", "teardown", "collect"] and report.outcome == "failed")
 
 
 def _process_outcome(report) -> str:
+	"""Map a pytest report to its XML outcome label."""
 	if _is_error(report):
 		return "Error"
 	if hasattr(report, "wasxfail"):
